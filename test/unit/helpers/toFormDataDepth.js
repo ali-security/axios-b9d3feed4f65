@@ -40,6 +40,32 @@ describe('helpers::toFormData depth limit', function () {
     );
   });
 
+  it('should depth-check meta token values against a custom maxDepth', function () {
+    assert.throws(
+      function () {
+        toFormData({ 'evil{}': buildDeep(10) }, new FormData(), { maxDepth: 5 });
+      },
+      function (err) {
+        return err && err.code === AxiosError.ERR_FORM_DATA_DEPTH_EXCEEDED;
+      }
+    );
+  });
+
+  it('should still stringify shallow meta token values', function () {
+    var entries = [];
+    var form = {
+      append: function append(key, value) {
+        entries.push([key, value]);
+      }
+    };
+
+    toFormData({ 'payload{}': { a: 1 } }, form);
+
+    assert.strictEqual(entries.length, 1);
+    assert.strictEqual(entries[0][0], 'payload{}');
+    assert.strictEqual(entries[0][1], JSON.stringify({ a: 1 }));
+  });
+
   it('should accept meta token objects under the depth cap', function () {
     var form = toFormData({ 'ok{}': buildDeep(50) }, new FormData());
     assert.ok(form instanceof FormData);
